@@ -34,3 +34,21 @@ func (r *Resource) show(ctx context.Context, row pluginsdk.Row) (pluginsdk.Resul
 		},
 	}, nil
 }
+
+func (r *Resource) delete(ctx context.Context, row pluginsdk.Row) (pluginsdk.Result, error) {
+	client, err := r.plugin.OBS(ctx)
+	if err != nil {
+		return pluginsdk.Result{}, err
+	}
+
+	_, err = client.DeleteBucket(row.ID)
+	if err != nil {
+		return pluginsdk.Result{}, fmt.Errorf(
+			"deleting OBS bucket %q: %w", row.ID, err,
+		)
+	}
+
+	return pluginsdk.Result{
+		RefreshOnComplete: true,
+	}, nil
+}

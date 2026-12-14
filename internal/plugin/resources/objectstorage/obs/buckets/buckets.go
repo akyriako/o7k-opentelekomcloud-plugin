@@ -72,6 +72,18 @@ func (r *Resource) List(ctx context.Context) ([]pluginsdk.Row, error) {
 func (r *Resource) Commands() []pluginsdk.Command {
 	return []pluginsdk.Command{
 		{Key: "s", Description: "Show", Default: true},
+		{
+			Key:            "ctrl+n",
+			Description:    "Create",
+			RowIndependent: true,
+		},
+		{
+			Key:                  "ctrl+d",
+			Description:          "Delete",
+			StatusLabel:          "Deleting",
+			RequiresConfirmation: true,
+			ConfirmationMessage:  "Delete OBS bucket?",
+		},
 	}
 }
 
@@ -79,6 +91,10 @@ func (r *Resource) Execute(ctx context.Context, command pluginsdk.Command, row p
 	switch command.Key {
 	case "s":
 		return r.show(ctx, row)
+	case "ctrl+n":
+		return r.create(ctx)
+	case "ctrl+d":
+		return r.delete(ctx, row)
 	}
 
 	return pluginsdk.Result{}, nil

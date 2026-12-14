@@ -52,6 +52,24 @@ func connectClient(_ context.Context, current pluginsdk.Context) (*golangsdk.Pro
 	return provider, nil
 }
 
+func (p *Plugin) Region(ctx context.Context) (string, error) {
+	current, err := p.host.Context(ctx)
+	if err != nil {
+		return "", fmt.Errorf("getting current context: %w", err)
+	}
+
+	cloud, err := loadCloud(current)
+	if err != nil {
+		return "", err
+	}
+
+	if cloud.RegionName == "" {
+		return "eu-de", nil
+	}
+
+	return cloud.RegionName, nil
+}
+
 func (p *Plugin) DCSV2(ctx context.Context) (*golangsdk.ServiceClient, error) {
 	return pluginsdk.GetServiceClient(ctx, p.provider, "dcs-v2", func(provider *golangsdk.ProviderClient, current pluginsdk.Context) (*golangsdk.ServiceClient, error) {
 		return openstack.NewDCSServiceV2(provider, golangsdk.EndpointOpts{Region: current.Region})
