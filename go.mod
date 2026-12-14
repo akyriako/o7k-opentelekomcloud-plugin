@@ -3,7 +3,7 @@ module github.com/akyriako/o7k-opentelekomcloud-plugin
 go 1.26.7
 
 require (
-	github.com/akyriako/o7k/pluginsdk v0.0.0-20261023120803-d290db8c3979
+	github.com/akyriako/o7k/pluginsdk v0.0.0-20261214205200-203e50d865d3
 	github.com/opentelekomcloud/gophertelekomcloud v0.9.9
 	gopkg.in/yaml.v3 v3.0.1
 )
