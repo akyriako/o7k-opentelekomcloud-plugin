@@ -20,7 +20,7 @@ func (r *Resource) show(ctx context.Context, row pluginsdk.Row) (pluginsdk.Resul
 		return pluginsdk.Result{}, err
 	}
 
-	member, err := elbmembers.Get(client, poolID, row.ID).Extract()
+	member, err := elbmembers.Get(client, poolID, row.ID)
 	if err != nil {
 		return pluginsdk.Result{}, fmt.Errorf("getting ELB member %q: %w", row.ID, err)
 	}

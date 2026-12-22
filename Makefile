@@ -1,7 +1,7 @@
 # Configuration variables
 APP ?= o7k-opentelekomcloud-plugin
 
-TAG ?= 0.2.0
+TAG ?= 0.3.0
 ITERATION ?= 2
 TARGET_ENV ?= dev
 

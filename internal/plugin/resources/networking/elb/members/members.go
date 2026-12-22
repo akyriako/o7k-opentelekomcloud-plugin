@@ -74,12 +74,7 @@ func (r *Resource) List(ctx context.Context) ([]pluginsdk.Row, error) {
 		return nil, err
 	}
 
-	pages, err := elbmembers.List(client, poolID, elbmembers.ListOpts{}).AllPages()
-	if err != nil {
-		return nil, err
-	}
-
-	result, err := elbmembers.ExtractMembers(pages)
+	result, err := elbmembers.List(client, poolID, elbmembers.ListOpts{})
 	if err != nil {
 		return nil, err
 	}

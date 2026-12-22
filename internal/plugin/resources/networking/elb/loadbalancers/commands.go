@@ -15,7 +15,7 @@ func (r *Resource) show(ctx context.Context, row pluginsdk.Row) (pluginsdk.Resul
 		return pluginsdk.Result{}, err
 	}
 
-	lb, err := loadbalancers.Get(client, row.ID).Extract()
+	lb, err := loadbalancers.Get(client, row.ID)
 	if err != nil {
 		return pluginsdk.Result{}, fmt.Errorf("getting ELB load balancer %q: %w", row.ID, err)
 	}

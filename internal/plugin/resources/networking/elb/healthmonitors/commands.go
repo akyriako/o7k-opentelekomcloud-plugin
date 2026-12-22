@@ -15,7 +15,7 @@ func (r *Resource) show(ctx context.Context, row pluginsdk.Row) (pluginsdk.Resul
 		return pluginsdk.Result{}, err
 	}
 
-	monitor, err := monitors.Get(client, row.ID).Extract()
+	monitor, err := monitors.Get(client, row.ID)
 	if err != nil {
 		return pluginsdk.Result{}, fmt.Errorf("getting ELB health monitor %q: %w", row.ID, err)
 	}

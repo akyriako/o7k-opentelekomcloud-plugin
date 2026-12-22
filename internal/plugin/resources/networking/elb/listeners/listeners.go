@@ -58,14 +58,9 @@ func (r *Resource) List(ctx context.Context) ([]pluginsdk.Row, error) {
 		return nil, err
 	}
 
-	pages, err := listeners.List(client, listeners.ListOpts{
+	result, err := listeners.List(client, listeners.ListOpts{
 		LoadBalancerID: []string{loadbalancerID},
-	}).AllPages()
-	if err != nil {
-		return nil, err
-	}
-
-	result, err := listeners.ExtractListeners(pages)
+	})
 	if err != nil {
 		return nil, err
 	}

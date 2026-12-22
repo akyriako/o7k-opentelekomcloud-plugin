@@ -15,7 +15,7 @@ func (r *Resource) show(ctx context.Context, row pluginsdk.Row) (pluginsdk.Resul
 		return pluginsdk.Result{}, err
 	}
 
-	listener, err := listeners.Get(client, row.ID).Extract()
+	listener, err := listeners.Get(client, row.ID)
 	if err != nil {
 		return pluginsdk.Result{}, fmt.Errorf("getting ELB listener %q: %w", row.ID, err)
 	}

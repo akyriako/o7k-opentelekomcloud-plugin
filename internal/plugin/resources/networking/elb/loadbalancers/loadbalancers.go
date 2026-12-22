@@ -53,12 +53,7 @@ func (r *Resource) List(ctx context.Context) ([]pluginsdk.Row, error) {
 		return nil, err
 	}
 
-	pages, err := loadbalancers.List(client, loadbalancers.ListOpts{}).AllPages()
-	if err != nil {
-		return nil, err
-	}
-
-	result, err := loadbalancers.ExtractLoadbalancers(pages)
+	result, err := loadbalancers.List(client, loadbalancers.ListOpts{})
 	if err != nil {
 		return nil, err
 	}
