@@ -2,7 +2,7 @@
 APP ?= o7k-opentelekomcloud-plugin
 
 TAG ?= 0.3.0
-ITERATION ?= 2
+ITERATION ?= 7
 TARGET_ENV ?= dev
 
 VERSION ?= $(TAG)-$(TARGET_ENV).$(ITERATION)

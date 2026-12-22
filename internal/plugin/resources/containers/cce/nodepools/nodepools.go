@@ -9,6 +9,7 @@ import (
 	"github.com/akyriako/o7k-opentelekomcloud-plugin/internal/plugin"
 	"github.com/akyriako/o7k/pluginsdk"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack/cce/v3/nodepools"
+	"github.com/opentelekomcloud/gophertelekomcloud/openstack/cce/v3/nodes"
 )
 
 type Resource struct {
@@ -66,25 +67,84 @@ func (r *Resource) List(ctx context.Context) ([]pluginsdk.Row, error) {
 		return nil, fmt.Errorf("listing CCE node pools: %w", err)
 	}
 
+	allNodes, err := nodes.List(client, clusterID, nodes.ListOpts{})
+	if err != nil {
+		return nil, fmt.Errorf("listing CCE nodes: %w", err)
+	}
+
+	nodeCounts := make(map[[3]string]int)
+
+	for _, node := range allNodes {
+		poolID := node.Metadata.Annotations["kubernetes.io/node-pool.id"]
+		if poolID == "" {
+			continue
+		}
+
+		key := [3]string{
+			poolID,
+			node.Spec.Az,
+			node.Spec.Flavor,
+		}
+
+		nodeCounts[key]++
+	}
+
 	rows := make([]pluginsdk.Row, 0, len(allNodePools))
 
 	for _, nodePool := range allNodePools {
-		rows = append(rows, pluginsdk.Row{
-			ID: nodePool.Metadata.Id,
-			Fields: map[string]string{
-				"id":              nodePool.Metadata.Id,
-				"name":            nodePool.Metadata.Name,
-				"status":          nodePool.Status.Phase,
-				"nodes":           strconv.Itoa(nodePool.Status.CurrentNode),
-				"flavor":          nodePool.Spec.NodeTemplate.Flavor,
-				"os":              nodePool.Spec.NodeTemplate.Os,
-				"cluster_id":      clusterID,
-				"security_groups": strings.Join(nodePool.Spec.CustomSecurityGroupIds, ","),
-				"az":              nodePool.Spec.NodeTemplate.Az,
-			},
-		})
-	}
+		defaultAZ := nodePool.Spec.NodeTemplate.Az
+		defaultFlavor := nodePool.Spec.NodeTemplate.Flavor
 
+		seen := make(map[[2]string]bool)
+
+		addRow := func(az, flavor, scaleGroup string) {
+			key := [2]string{az, flavor}
+			if seen[key] {
+				return
+			}
+			seen[key] = true
+
+			rows = append(rows, pluginsdk.Row{
+				ID: fmt.Sprintf("%s/%s/%s", nodePool.Metadata.Id, az, flavor),
+				Fields: map[string]string{
+					"id":              nodePool.Metadata.Id,
+					"name":            nodePool.Metadata.Name,
+					"status":          nodePool.Status.Phase,
+					"nodes":           strconv.Itoa(nodeCounts[[3]string{nodePool.Metadata.Id, az, flavor}]),
+					"flavor":          flavor,
+					"os":              nodePool.Spec.NodeTemplate.Os,
+					"cluster_id":      clusterID,
+					"security_groups": strings.Join(nodePool.Spec.CustomSecurityGroupIds, ","),
+					"az":              az,
+					"scale_group":     scaleGroup,
+				},
+			})
+		}
+
+		addRow(defaultAZ, defaultFlavor, "default")
+
+		for _, group := range nodePool.Spec.ExtensionScaleGroups {
+			if group.Spec == nil {
+				continue
+			}
+
+			az := group.Spec.Az
+			if az == "" {
+				az = defaultAZ
+			}
+
+			flavor := group.Spec.Flavor
+			if flavor == "" {
+				flavor = defaultFlavor
+			}
+
+			if group.Metadata == nil || group.Metadata.Name == "" {
+				continue
+			}
+
+			addRow(az, flavor, group.Metadata.Name)
+		}
+	}
 	return rows, nil
 }
 
@@ -93,8 +153,8 @@ func (r *Resource) Commands() []pluginsdk.Command {
 		{Key: "s", Description: "Show", Default: true},
 		{Key: "shift-f", Description: "Flavor"},
 		{Key: "shift-g", Description: "Security Group"},
-		{Key: "ctrl+u", Description: "Scale Up   (+1)", StatusLabel: "Scaling up"},
-		{Key: "ctrl+d", Description: "Scale Down (-1)", StatusLabel: "Scaling down"},
+		{Key: "ctrl+u", Description: "Scale Up   (+1)", StatusLabel: "Scaling up", RequiresConfirmation: true, ConfirmationMessage: "Are you sure spawning a new node?"},
+		{Key: "ctrl+d", Description: "Scale Down (-1)", StatusLabel: "Scaling down", RequiresConfirmation: true, ConfirmationMessage: "Are you sure destroying this node?"},
 	}
 }
 
