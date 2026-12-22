@@ -58,14 +58,9 @@ func (r *Resource) List(ctx context.Context) ([]pluginsdk.Row, error) {
 		return nil, err
 	}
 
-	pages, err := elbpools.List(client, elbpools.ListOpts{
+	result, err := elbpools.List(client, elbpools.ListOpts{
 		LoadbalancerID: []string{loadbalancerID},
-	}).AllPages()
-	if err != nil {
-		return nil, err
-	}
-
-	result, err := elbpools.ExtractPools(pages)
+	})
 	if err != nil {
 		return nil, err
 	}

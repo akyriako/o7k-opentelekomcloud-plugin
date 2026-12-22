@@ -15,7 +15,7 @@ func (r *Resource) show(ctx context.Context, row pluginsdk.Row) (pluginsdk.Resul
 		return pluginsdk.Result{}, err
 	}
 
-	pool, err := elbpools.Get(client, row.ID).Extract()
+	pool, err := elbpools.Get(client, row.ID)
 	if err != nil {
 		return pluginsdk.Result{}, fmt.Errorf("getting ELB pool %q: %w", row.ID, err)
 	}

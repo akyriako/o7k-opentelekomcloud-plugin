@@ -57,7 +57,7 @@ func (r *Resource) List(ctx context.Context) ([]pluginsdk.Row, error) {
 	}
 
 	if monitorID != "" {
-		monitor, err := monitors.Get(client, monitorID).Extract()
+		monitor, err := monitors.Get(client, monitorID)
 		if err != nil {
 			return nil, fmt.Errorf("getting ELB health monitor %q: %w", monitorID, err)
 		}
@@ -65,14 +65,9 @@ func (r *Resource) List(ctx context.Context) ([]pluginsdk.Row, error) {
 		return []pluginsdk.Row{r.row(*monitor)}, nil
 	}
 
-	pages, err := monitors.List(client, monitors.ListOpts{}).AllPages()
+	result, err := monitors.List(client, monitors.ListOpts{})
 	if err != nil {
 		return nil, fmt.Errorf("listing ELB health monitors: %w", err)
-	}
-
-	result, err := monitors.ExtractMonitors(pages)
-	if err != nil {
-		return nil, fmt.Errorf("extracting ELB health monitors: %w", err)
 	}
 
 	rows := make([]pluginsdk.Row, 0, len(result))
