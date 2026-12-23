@@ -114,8 +114,8 @@ func (p *Plugin) ELBV3(ctx context.Context) (*golangsdk.ServiceClient, error) {
 	})
 }
 
-//func (p *Plugin) SFSV3(ctx context.Context) (*golangsdk.ServiceClient, error) {
-//	return pluginsdk.GetServiceClient(ctx, p.provider, "sfs-v3", func(provider *golangsdk.ProviderClient, current pluginsdk.Context) (*golangsdk.ServiceClient, error) {
-//		return openstack.NewSFSV3(provider, golangsdk.EndpointOpts{Region: current.Region})
-//	})
-//}
+func (p *Plugin) SFSTurboV1(ctx context.Context) (*golangsdk.ServiceClient, error) {
+	return pluginsdk.GetServiceClient(ctx, p.provider, "sfs-turbo-v1", func(provider *golangsdk.ProviderClient, current pluginsdk.Context) (*golangsdk.ServiceClient, error) {
+		return openstack.NewSharedFileSystemTurboV1(provider, golangsdk.EndpointOpts{Region: current.Region})
+	})
+}

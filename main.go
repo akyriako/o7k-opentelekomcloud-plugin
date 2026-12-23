@@ -24,6 +24,7 @@ import (
 	elbrules "github.com/akyriako/o7k-opentelekomcloud-plugin/internal/plugin/resources/networking/elb/rules"
 	obsbuckets "github.com/akyriako/o7k-opentelekomcloud-plugin/internal/plugin/resources/objectstorage/obs/buckets"
 	"github.com/akyriako/o7k-opentelekomcloud-plugin/internal/plugin/resources/storage/sfs/generalpurpose"
+	"github.com/akyriako/o7k-opentelekomcloud-plugin/internal/plugin/resources/storage/sfs/turbo"
 	"github.com/akyriako/o7k/pluginsdk"
 )
 
@@ -53,6 +54,7 @@ func main() {
 		elbflavors.NewElbFlavors(p),
 		elbipgroups.NewElbIpGroups(p),
 		generalpurpose.NewSFSGeneralPurpose(p),
+		turbo.NewSFSTurbo(p),
 	)
 
 	pluginsdk.Serve(p)
