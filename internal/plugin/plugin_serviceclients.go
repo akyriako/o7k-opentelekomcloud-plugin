@@ -8,74 +8,37 @@ import (
 	golangsdk "github.com/opentelekomcloud/gophertelekomcloud"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack/gpfs"
-	"github.com/opentelekomcloud/gophertelekomcloud/openstack/identity/v3/credentials"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack/obs"
 )
 
 func (p *Plugin) OBS(ctx context.Context) (*obs.ObsClient, error) {
-	current, err := p.host.Context(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("getting current context: %w", err)
-	}
-
-	cloud, err := loadCloud(current)
+	region, err := p.Region(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	if current.Region != "" {
-		cloud.RegionName = current.Region
+	credential, err := p.getCredentials(ctx)
+	if err != nil {
+		return nil, err
 	}
 
-	if cloud.RegionName == "" {
-		cloud.RegionName = "eu-de"
-	}
-
-	accessKey := cloud.AuthInfo.AccessKey
-	secretKey := cloud.AuthInfo.SecretKey
-	securityToken := cloud.AuthInfo.SecurityToken
-
-	if accessKey == "" || secretKey == "" {
-		provider, err := p.provider.Client(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("getting provider client: %w", err)
-		}
-
-		identity, err := openstack.NewIdentityV3(provider, golangsdk.EndpointOpts{})
-		if err != nil {
-			return nil, fmt.Errorf("creating identity client: %w", err)
-		}
-
-		credential, err := credentials.CreateTemporary(identity, credentials.CreateTemporaryOpts{
-			Methods: []string{"token"},
-			Token:   provider.TokenID,
-		}).Extract()
-		if err != nil {
-			return nil, fmt.Errorf("creating temporary OBS credentials: %w", err)
-		}
-
-		accessKey = credential.AccessKey
-		secretKey = credential.SecretKey
-		securityToken = credential.SecurityToken
-	}
-
-	endpoint := fmt.Sprintf("https://obs.%s.otc.t-systems.com", cloud.RegionName)
+	endpoint := fmt.Sprintf("https://obs.%s.otc.t-systems.com", region)
 
 	options := []obs.Configurer{
-		obs.WithRegion(cloud.RegionName),
+		obs.WithRegion(region),
 		obs.WithRequestContext(ctx),
 	}
 
-	if cloud.RegionName != "" {
-		endpoint = fmt.Sprintf("https://obs.%s.otc.t-systems.com", cloud.RegionName)
-		options = append(options, obs.WithRegion(cloud.RegionName))
+	if credential.SecurityToken != "" {
+		options = append(options, obs.WithSecurityToken(credential.SecurityToken))
 	}
 
-	if securityToken != "" {
-		options = append(options, obs.WithSecurityToken(securityToken))
-	}
-
-	client, err := obs.New(accessKey, secretKey, endpoint, options...)
+	client, err := obs.New(
+		credential.AccessKey,
+		credential.SecretKey,
+		endpoint,
+		options...,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("creating OBS client: %w", err)
 	}
@@ -84,47 +47,19 @@ func (p *Plugin) OBS(ctx context.Context) (*obs.ObsClient, error) {
 }
 
 func (p *Plugin) GPFS(ctx context.Context) (*gpfs.Client, error) {
-	current, err := p.host.Context(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("getting current context: %w", err)
-	}
-
-	cloud, err := loadCloud(current)
+	region, err := p.Region(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	region := cloud.RegionName
-	if region == "" {
-		region = "eu-de"
+	credential, err := p.getCredentials(ctx)
+	if err != nil {
+		return nil, err
 	}
 
 	provider, err := p.provider.Client(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("getting provider client: %w", err)
-	}
-
-	accessKey := cloud.AuthInfo.AccessKey
-	secretKey := cloud.AuthInfo.SecretKey
-	securityToken := cloud.AuthInfo.SecurityToken
-
-	if accessKey == "" || secretKey == "" {
-		identity, err := openstack.NewIdentityV3(provider, golangsdk.EndpointOpts{})
-		if err != nil {
-			return nil, fmt.Errorf("creating identity client: %w", err)
-		}
-
-		credential, err := credentials.CreateTemporary(identity, credentials.CreateTemporaryOpts{
-			Methods: []string{"token"},
-			Token:   provider.TokenID,
-		}).Extract()
-		if err != nil {
-			return nil, fmt.Errorf("creating temporary GPFS credentials: %w", err)
-		}
-
-		accessKey = credential.AccessKey
-		secretKey = credential.SecretKey
-		securityToken = credential.SecurityToken
 	}
 
 	service, err := openstack.NewSFSV3(provider, golangsdk.EndpointOpts{
@@ -138,11 +73,16 @@ func (p *Plugin) GPFS(ctx context.Context) (*gpfs.Client, error) {
 		gpfs.WithRequestContext(ctx),
 	}
 
-	if securityToken != "" {
-		options = append(options, gpfs.WithSecurityToken(securityToken))
+	if credential.SecurityToken != "" {
+		options = append(options, gpfs.WithSecurityToken(credential.SecurityToken))
 	}
 
-	client, err := gpfs.New(accessKey, secretKey, service.Endpoint, options...)
+	client, err := gpfs.New(
+		credential.AccessKey,
+		credential.SecretKey,
+		service.Endpoint,
+		options...,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("creating GPFS client: %w", err)
 	}

@@ -8,6 +8,7 @@ import (
 	"github.com/akyriako/o7k/pluginsdk"
 	golangsdk "github.com/opentelekomcloud/gophertelekomcloud"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack"
+	"github.com/opentelekomcloud/gophertelekomcloud/openstack/identity/v3/credentials"
 	"gopkg.in/yaml.v3"
 )
 
@@ -50,6 +51,46 @@ func connectClient(_ context.Context, current pluginsdk.Context) (*golangsdk.Pro
 	}
 
 	return provider, nil
+}
+
+func (p *Plugin) getCredentials(ctx context.Context) (*credentials.TemporaryCredential, error) {
+	current, err := p.host.Context(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("getting current context: %w", err)
+	}
+
+	cloud, err := loadCloud(current)
+	if err != nil {
+		return nil, err
+	}
+
+	if cloud.AuthInfo.AccessKey != "" && cloud.AuthInfo.SecretKey != "" {
+		return &credentials.TemporaryCredential{
+			AccessKey:     cloud.AuthInfo.AccessKey,
+			SecretKey:     cloud.AuthInfo.SecretKey,
+			SecurityToken: cloud.AuthInfo.SecurityToken,
+		}, nil
+	}
+
+	provider, err := p.provider.Client(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("getting provider client: %w", err)
+	}
+
+	identity, err := openstack.NewIdentityV3(provider, golangsdk.EndpointOpts{})
+	if err != nil {
+		return nil, fmt.Errorf("creating identity client: %w", err)
+	}
+
+	credential, err := credentials.CreateTemporary(identity, credentials.CreateTemporaryOpts{
+		Methods: []string{"token"},
+		Token:   provider.TokenID,
+	}).Extract()
+	if err != nil {
+		return nil, fmt.Errorf("creating temporary credentials: %w", err)
+	}
+
+	return credential, nil
 }
 
 func (p *Plugin) Region(ctx context.Context) (string, error) {
