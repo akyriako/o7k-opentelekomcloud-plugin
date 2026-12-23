@@ -153,8 +153,9 @@ func (r *Resource) Commands() []pluginsdk.Command {
 		{Key: "s", Description: "Show", Default: true},
 		{Key: "shift-f", Description: "Flavor"},
 		{Key: "shift-g", Description: "Security Group"},
-		{Key: "ctrl+u", Description: "Scale Up   (+1)", StatusLabel: "Scaling up", RequiresConfirmation: true, ConfirmationMessage: "Are you sure spawning a new node?"},
-		{Key: "ctrl+d", Description: "Scale Down (-1)", StatusLabel: "Scaling down", RequiresConfirmation: true, ConfirmationMessage: "Are you sure destroying this node?"},
+		{Key: "shift-n", Description: "Nodes"},
+		{Key: "ctrl+u", Description: "Scale Up   (+1)", StatusLabel: "Scaling up", RequiresConfirmation: true, ConfirmationMessage: "Are you sure you want to add a node to this node pool?"},
+		{Key: "ctrl+d", Description: "Scale Down (-1)", StatusLabel: "Scaling down", RequiresConfirmation: true, ConfirmationMessage: "Are you sure you want to remove a node from this node pool?"},
 	}
 }
 
@@ -166,6 +167,8 @@ func (r *Resource) Execute(ctx context.Context, command pluginsdk.Command, row p
 		return r.flavor(ctx, row)
 	case "shift-g":
 		return r.securityGroup(ctx, row)
+	case "shift-n":
+		return r.nodes(ctx, row)
 	case "ctrl+u":
 		return r.scale(ctx, row, 1)
 	case "ctrl+d":
