@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/akyriako/o7k/pluginsdk"
@@ -71,49 +72,20 @@ func (r *Resource) securityGroup(ctx context.Context, row pluginsdk.Row) (plugin
 	}, nil
 }
 
-//func (r *Resource) scale(ctx context.Context, row pluginsdk.Row, delta int) (pluginsdk.Result, error) {
-//	clusterID := row.Fields["cluster_id"]
-//	if clusterID == "" {
-//		return pluginsdk.Result{}, fmt.Errorf("cluster_id is required")
-//	}
-//
-//	nodePoolID := row.Fields["id"]
-//	if nodePoolID == "" {
-//		return pluginsdk.Result{}, fmt.Errorf("node pool id is required")
-//	}
-//
-//	client, err := r.plugin.CCEV3(ctx)
-//	if err != nil {
-//		return pluginsdk.Result{}, fmt.Errorf("getting CCE client: %w", err)
-//	}
-//
-//	nodePool, err := nodepools.Get(client, clusterID, nodePoolID)
-//	if err != nil {
-//		return pluginsdk.Result{}, fmt.Errorf("getting CCE node pool %q: %w", nodePoolID, err)
-//	}
-//
-//	nodeCount := nodePool.Spec.InitialNodeCount + delta
-//	if nodeCount < 0 {
-//		return pluginsdk.Result{}, fmt.Errorf("node pool cannot be scaled below 0 nodes")
-//	}
-//
-//	opts := nodepools.UpdateOpts{
-//		Metadata: nodepools.UpdateMetaData{
-//			Name: nodePool.Metadata.Name,
-//		},
-//		Spec: nodepools.UpdateSpec{
-//			NodeTemplate:     nodePool.Spec.NodeTemplate,
-//			InitialNodeCount: nodeCount,
-//		},
-//	}
-//
-//	_, err = nodepools.Update(client, clusterID, nodePoolID, opts)
-//	if err != nil {
-//		return pluginsdk.Result{}, fmt.Errorf("scaling CCE node pool %q to %d nodes: %w", nodePoolID, nodeCount, err)
-//	}
-//
-//	return pluginsdk.Result{RefreshOnComplete: true}, nil
-//}
+func (r *Resource) nodes(ctx context.Context, row pluginsdk.Row) (pluginsdk.Result, error) {
+	scope := make(map[string]string)
+	maps.Copy(scope, pluginsdk.Scope(ctx))
+
+	scope["cluster_id"] = row.Fields["cluster_id"]
+	scope["nodepool_group_id"] = row.ID
+
+	return pluginsdk.Result{
+		Navigate: &pluginsdk.Navigate{
+			Resource: "cce-nodes",
+			Scope:    scope,
+		},
+	}, nil
+}
 
 func (r *Resource) scale(ctx context.Context, row pluginsdk.Row, delta int) (pluginsdk.Result, error) {
 	clusterID := row.Fields["cluster_id"]

@@ -40,6 +40,8 @@ Restart o7k after installing or updating the plugin.
 | Cloud Container Engine      | Nodes           | cce-nodes          |   ✅   |
 | Cloud Container Engine      | Node Pools      | cce-nodepools      |   ✅   |
 | Object Storage Service      | Buckets         | buckets, bucket    |   ✅   |
+| Scalable File Service       | General Purpose | sfs-gpfs, sfs-generalpurpose |   ✅   |
+| Scalable File Service       | Turbo           | sfs-turbo, sfsturbo                   |   ✅   |
 | Relational Database Service | Instances       | rds, rds-instances |   ✅   |
 | Relational Database Service | Flavors         | rds-flavors        |   ✅   |
 | Relational Database Service | Nodes           | rds-nodes          |   ✅   |

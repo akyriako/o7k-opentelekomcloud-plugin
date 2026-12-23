@@ -50,6 +50,7 @@ func (r *Resource) Columns() []pluginsdk.Column {
 func (r *Resource) List(ctx context.Context) ([]pluginsdk.Row, error) {
 	scope := pluginsdk.Scope(ctx)
 	clusterID := scope["cluster_id"]
+	nodePoolGroupFilter := scope["nodepool_group_id"]
 	if clusterID == "" {
 		return nil, fmt.Errorf("cluster_id is required")
 	}
@@ -71,19 +72,34 @@ func (r *Resource) List(ctx context.Context) ([]pluginsdk.Row, error) {
 	rows := make([]pluginsdk.Row, 0, len(nodes))
 
 	for _, node := range nodes {
+		nodePoolID := node.Metadata.Annotations["kubernetes.io/node-pool.id"]
+
+		nodePoolGroupID := fmt.Sprintf(
+			"%s/%s/%s",
+			nodePoolID,
+			node.Spec.Az,
+			node.Spec.Flavor,
+		)
+
+		if nodePoolGroupFilter != "" && nodePoolGroupID != nodePoolGroupFilter {
+			continue
+		}
+
 		rows = append(rows, pluginsdk.Row{
 			ID: node.Metadata.Id,
 			Fields: map[string]string{
-				"id":          node.Metadata.Id,
-				"name":        node.Metadata.Name,
-				"az":          node.Spec.Az,
-				"status":      node.Status.Phase,
-				"internal_ip": node.Status.PrivateIP,
-				"flavor":      node.Spec.Flavor,
-				"os":          node.Spec.Os,
-				"cluster_id":  clusterID,
-				"server_id":   node.Status.ServerID,
-				"subnet_id":   node.Spec.NodeNicSpec.PrimaryNic.SubnetId,
+				"id":                node.Metadata.Id,
+				"name":              node.Metadata.Name,
+				"az":                node.Spec.Az,
+				"status":            node.Status.Phase,
+				"internal_ip":       node.Status.PrivateIP,
+				"flavor":            node.Spec.Flavor,
+				"os":                node.Spec.Os,
+				"cluster_id":        clusterID,
+				"server_id":         node.Status.ServerID,
+				"subnet_id":         node.Spec.NodeNicSpec.PrimaryNic.SubnetId,
+				"nodepool_id":       nodePoolID,
+				"nodepool_group_id": nodePoolGroupID,
 			},
 		})
 	}
