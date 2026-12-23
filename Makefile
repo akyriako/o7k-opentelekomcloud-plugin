@@ -1,8 +1,8 @@
 # Configuration variables
 APP ?= o7k-opentelekomcloud-plugin
 
-TAG ?= 0.3.0
-ITERATION ?= 7
+TAG ?= 0.4.0
+ITERATION ?= 4
 TARGET_ENV ?= dev
 
 VERSION ?= $(TAG)-$(TARGET_ENV).$(ITERATION)
@@ -23,17 +23,17 @@ build:
 	CGO_ENABLED=0 go build \
 		-trimpath \
 		-ldflags "$(LDFLAGS)" \
-		-o bin/$(APP) \
+		-o bin/$(APP)_$(VERSION)_$(TARGET_ENV) \
 		./main.go
 
 PLUGIN_DIR ?= $(HOME)/.config/o7k/plugins
 
 install: build
-	@echo "Installing $(APP) to $(PLUGIN_DIR)..."
+	@echo "Installing $(APP)_$(VERSION)_$(TARGET_ENV) to $(PLUGIN_DIR)..."
 	@mkdir -p "$(PLUGIN_DIR)"
-	@rm -f "$(PLUGIN_DIR)/$(APP)"
-	@cp "bin/$(APP)" "$(PLUGIN_DIR)/$(APP)"
-	@echo "Installed $(PLUGIN_DIR)/$(APP)"
+	@rm -f "$(PLUGIN_DIR)/"*_"$(TARGET_ENV)"
+	@cp "bin/$(APP)_$(VERSION)_$(TARGET_ENV)" "$(PLUGIN_DIR)/$(APP)_$(VERSION)_$(TARGET_ENV)"
+	@echo "Installed $(PLUGIN_DIR)/$(APP)_$(VERSION)_$(TARGET_ENV)"
 
 run:
 	go run ./main.go
